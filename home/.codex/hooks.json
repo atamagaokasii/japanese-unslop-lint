@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$HOME/.config/japanese-unslop-lint/japanese-unslop-lint.py\" --hook codex-post", "timeout": 10 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"$HOME/.config/japanese-unslop-lint/japanese-unslop-lint.py\" --hook codex-stop", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

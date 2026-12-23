@@ -1,0 +1,38 @@
+# 文脈によらず置き換えてよい表現だけを登録する（prh 形式）
+# 文脈で直し方が変わるものは patterns.yml に書く
+version: 1
+rules:
+  - expected: 'でき'
+    pattern: '/することができ/'
+    prh: '「〜することができます」は「〜できます」と書く'
+  - expected: 'できます'
+    pattern: '/することが可能です/'
+  - expected: 'できる'
+    pattern: '/することが可能な/'
+
+  # 「〜を行う」を動詞にする
+  - expected: '$1する'
+    pattern: '/([\u4e00-\u9fff\u30a1-\u30f6ー]{2,})を行う/'
+  - expected: '$1します'
+    pattern: '/([\u4e00-\u9fff\u30a1-\u30f6ー]{2,})を行います/'
+  - expected: '$1した'
+    pattern: '/([\u4e00-\u9fff\u30a1-\u30f6ー]{2,})を行った/'
+  - expected: '$1しました'
+    pattern: '/([\u4e00-\u9fff\u30a1-\u30f6ー]{2,})を行いました/'
+  - expected: '$1して'
+    pattern: '/([\u4e00-\u9fff\u30a1-\u30f6ー]{2,})を行って/'
+
+  # 硬い助詞の言い回しを短くする
+  - expected: 'で'
+    pattern: 'において'
+  - expected: 'での'
+    pattern: 'における'
+  - expected: 'について'
+    pattern: 'に関して'
+  - expected: 'についての'
+    pattern: 'に関する'
+
+  # 術語の表記
+  - expected: 'ヘッダー'
+    pattern: '/ヘッダ(?!ー)/'
+    prh: 'HTTP やファイルの header は「ヘッダー」'

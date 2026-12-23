@@ -1,0 +1,94 @@
+# 文脈によって直し方が変わる表現（japanese-unslop-lint 独自の形式）
+#   level: error  返答とファイルの両方で指摘する。Stop フックは返答をブロックする
+#   level: warn   ファイルだけで指摘する
+#   level: info   ファイルだけで、件数をまとめて表示する
+version: 1
+rules:
+  # ---- error: 使わない言葉
+  - level: error
+    pattern: '/本丸|目玉(?!焼)|主エンジン/'
+    message: '比喩的な表現です。何が重要なのか、何を変えるのかを具体的に書く'
+  - level: error
+    pattern: '/肝(?![臓炎心要])/'
+    message: '比喩的な表現です。何が重要なのかを具体的に書く'
+  - level: error
+    pattern: '/(?:の|が|つの|本の)柱(?=[とにのではが、。]|です)/'
+    message: '比喩的な表現です。何が中心になるのかを具体的に書く'
+  - level: error
+    pattern: '/source of truth|human[- ]in[- ]the[- ]loop|trust[- ]boundar(?:y|ies)|immutable source layer|knowledge ingestion pipeline|information classification|personal knowledge infrastructure|archive notebook/i'
+    message: '英語の造語です。日本語の技術文書で使う言葉で書く'
+  - level: error
+    pattern: '/physical\s*→\s*digital gateway/i'
+    message: '英語の造語です。何を何に変換するのかを書く'
+
+  # ---- warn: 硬い言葉（言い換えの候補つき）
+  - level: warn
+    pattern: '正本'
+    message: '「元になるデータ」「基準になるファイル」'
+  - level: warn
+    pattern: '導出'
+    message: '「計算する」「求める」「〜をもとに作る」'
+  - level: warn
+    pattern: '表出'
+    message: '「見つかる」「表に出る」'
+  - level: warn
+    pattern: '退行'
+    message: '「デグレ」「以前動いていた機能が動かなくなる」'
+  - level: warn
+    pattern: '帰結'
+    message: '「結果」'
+  - level: warn
+    pattern: '所与'
+    message: '「決まっている」「前提の」'
+  - level: warn
+    pattern: '毀損'
+    message: '「損なう」「下げる」'
+  - level: warn
+    pattern: '/sanitization/i'
+    message: '「サニタイズ」と書く'
+
+  # ---- warn: 英語の直訳・擬人化
+  - level: warn
+    pattern: '/(?:が|は|も|に)効(?:く|き|いて|かな|かず)/'
+    message: '「効く」では何がどうなるのか伝わらない。「このケースを防ぐ」「速くなる」のように結果を書く'
+  - level: warn
+    pattern: '/当たり(?:ます|ません)/'
+    message: 'hit の直訳です。「当てはまる」「該当する」'
+  - level: warn
+    pattern: '/注意が[1一]つ/'
+    message: '「注意が必要です」と書く'
+  - level: warn
+    pattern: '/静かに(?:壊れ|失敗|落ち|消え|無視)|黙って/'
+    message: 'silently の直訳です。何が、どういう理由で、どうなるのかを書く'
+  - level: warn
+    pattern: '/(?:側|方)に倒(?:れ|す)|素通り/'
+    message: '擬人化です。「優先する」「起動しない」「検証を通過する」のように意味を書く'
+  - level: warn
+    pattern: '読み先'
+    message: '「取得元」「利用する値」'
+  - level: warn
+    pattern: '/勝ち筋|が勝ち|の勝ち|これが一番/'
+    message: 'どの観点で、何より優れるのかを書く'
+  - level: warn
+    pattern: '/ではなく、/'
+    message: '対比する相手が文中にあるか確認する。相手がないなら肯定文だけで書く'
+
+  # ---- warn: 冗長・あいまい
+  - level: warn
+    pattern: '/ということ|という形で/'
+    message: 'なくても意味が変わらないなら削る'
+  - level: warn
+    pattern: '/重要(?:です|だ|である)。/'
+    message: '何が起きるから重要なのかを書く'
+  - level: warn
+    pattern: '/(?:ない|なく)(?:わけ|こと)(?:で)?は(?:ない|ありません)|なくはな|ないとは(?:言え|限ら)な|ないでもな/'
+    message: '二重否定です。肯定文で書く'
+  - level: warn
+    pattern: '/第\d+版では|(?:ご)?指示(?:どおり|通り)に|ご要望(?:どおり|通り)/'
+    message: '指示や版についての説明です。成果物には書かない'
+
+  # ---- info: 件数だけ表示する
+  - level: info
+    pattern: '/適切に|効果的に|様々な|さまざまな|柔軟に|しっかり/'
+  - level: info
+    pattern: '/など|ような|場合があ|沢山|たくさん/'
