@@ -2,13 +2,30 @@
 # japanese-unslop-lint をホームディレクトリに入れる。
 # clone したディレクトリの中で実行する。どこに clone していても動く。
 # 既存のファイルは上書きせず、設定ファイルは .bak を残してから追記する。
+#
+#   ./install.sh           Claude Code と Codex の両方に入れる
+#   ./install.sh --claude  Claude Code だけに入れる
+#   ./install.sh --codex   Codex だけに入れる
 set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd)"
 CONF="$HOME/.config/japanese-unslop-lint"
 stamp="$(date +%Y%m%d%H%M%S)"
 
+usage() { sed -n '6,8s/^#   //p' "$0"; }
+claude=1 codex=1
+case "${1:-}" in
+  "") ;;
+  --claude) codex=0 ;;
+  --codex) claude=0 ;;
+  -h|--help) usage; exit 0 ;;
+  *) echo "不明な引数です: $1" >&2; usage >&2; exit 2 ;;
+esac
+
 say() { printf '  %s\n' "$*"; }
-echo "japanese-unslop-lint を入れます"
+if [ "$claude" = 1 ] && [ "$codex" = 1 ]; then target="Claude Code と Codex"
+elif [ "$claude" = 1 ]; then target="Claude Code"
+else target="Codex"; fi
+echo "japanese-unslop-lint を $target に入れます"
 
 # 1. リンター本体と辞書: リポジトリのディレクトリへのシンボリックリンクにする
 #    リポジトリ側で辞書を直すと、そのまま反映される
@@ -25,26 +42,45 @@ else
 fi
 say "リンター: $CONF -> $SRC"
 
-# 2. スキル（Claude Code と Codex）。スキルを直したら、このスクリプトを実行し直す
-for d in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
+# 2. スキル（Claude Code は ~/.claude/skills、Codex は ~/.agents/skills）
+#    スキルを直したら、このスクリプトを実行し直す
+dirs=()
+[ "$claude" = 1 ] && dirs+=("$HOME/.claude/skills")
+[ "$codex" = 1 ] && dirs+=("$HOME/.agents/skills")
+for d in "${dirs[@]}"; do
   mkdir -p "$d"
   rm -rf "$d/suikou"
   cp -R "$KIT/skills/suikou" "$d/suikou"
   say "スキル: $d/suikou"
 done
 
-# 3. AGENTS.md と CLAUDE.md
-mkdir -p "$HOME/.codex" "$HOME/.claude"
-if [ -e "$HOME/.codex/AGENTS.md" ]; then
-  cp "$KIT/home/.codex/AGENTS.md" "$HOME/.codex/AGENTS.unslop-lint.md"
-  say "~/.codex/AGENTS.md は既にあるため AGENTS.unslop-lint.md として置きました。内容を手で統合してください"
-else
-  cp "$KIT/home/.codex/AGENTS.md" "$HOME/.codex/AGENTS.md"; say "~/.codex/AGENTS.md を作りました"
+# 3. 基本ルール
+#    両方: ~/.codex/AGENTS.md に置き、CLAUDE.md から読み込む
+#    Claude Code だけ: ~/.claude/japanese-unslop-lint.md に置き、CLAUDE.md から読み込む
+if [ "$codex" = 1 ]; then
+  mkdir -p "$HOME/.codex"
+  if [ -e "$HOME/.codex/AGENTS.md" ]; then
+    cp "$KIT/home/.codex/AGENTS.md" "$HOME/.codex/AGENTS.unslop-lint.md"
+    say "~/.codex/AGENTS.md は既にあるため AGENTS.unslop-lint.md として置きました。内容を手で統合してください"
+  else
+    cp "$KIT/home/.codex/AGENTS.md" "$HOME/.codex/AGENTS.md"; say "~/.codex/AGENTS.md を作りました"
+  fi
 fi
-if ! grep -qs '^@~/.codex/AGENTS.md' "$HOME/.claude/CLAUDE.md"; then
-  [ -e "$HOME/.claude/CLAUDE.md" ] && cp "$HOME/.claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md.bak.$stamp"
-  printf '\n@~/.codex/AGENTS.md\n' >> "$HOME/.claude/CLAUDE.md"
-  say "~/.claude/CLAUDE.md に @~/.codex/AGENTS.md を追記しました"
+if [ "$claude" = 1 ]; then
+  mkdir -p "$HOME/.claude"
+  if [ "$codex" = 1 ]; then
+    import='@~/.codex/AGENTS.md'
+  else
+    cp "$KIT/home/.codex/AGENTS.md" "$HOME/.claude/japanese-unslop-lint.md"
+    say "~/.claude/japanese-unslop-lint.md を置きました"
+    import='@~/.claude/japanese-unslop-lint.md'
+  fi
+  # どちらかの読み込み行が既にあれば足さない
+  if ! grep -qsxE '@~/\.codex/AGENTS\.md|@~/\.claude/japanese-unslop-lint\.md' "$HOME/.claude/CLAUDE.md"; then
+    [ -e "$HOME/.claude/CLAUDE.md" ] && cp "$HOME/.claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md.bak.$stamp"
+    printf '\n%s\n' "$import" >> "$HOME/.claude/CLAUDE.md"
+    say "~/.claude/CLAUDE.md に $import を追記しました"
+  fi
 fi
 
 # 4. フック設定を JSON として追記する（同じコマンドが既にあれば足さない）
@@ -71,7 +107,15 @@ dst.parent.mkdir(parents=True, exist_ok=True)
 dst.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n")
 PY
 }
-merge "$HOME/.claude/settings.json" "$KIT/home/.claude/settings.unslop-lint.json"; say "~/.claude/settings.json にフックと language を追記しました"
-merge "$HOME/.codex/hooks.json" "$KIT/home/.codex/hooks.json"; say "~/.codex/hooks.json にフックを追記しました"
+if [ "$claude" = 1 ]; then
+  merge "$HOME/.claude/settings.json" "$KIT/home/.claude/settings.unslop-lint.json"; say "~/.claude/settings.json にフックと language を追記しました"
+fi
+if [ "$codex" = 1 ]; then
+  merge "$HOME/.codex/hooks.json" "$KIT/home/.codex/hooks.json"; say "~/.codex/hooks.json にフックを追記しました"
+fi
 
-echo "完了しました。Claude Code は新しいセッションから、Codex は /hooks でフックを信頼すると有効になります。"
+msg=()
+[ "$claude" = 1 ] && msg+=("Claude Code は新しいセッションから")
+[ "$codex" = 1 ] && msg+=("Codex は /hooks でフックを信頼すると")
+if [ "${#msg[@]}" = 2 ]; then echo "完了しました。${msg[0]}、${msg[1]}有効になります。"
+else echo "完了しました。${msg[0]}有効になります。"; fi

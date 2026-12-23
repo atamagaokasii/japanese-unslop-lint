@@ -26,6 +26,16 @@ cd japanese-unslop-lint
 ./install.sh
 ```
 
+片方だけを使う場合は、引数で入れる先を選びます。
+
+| 実行方法 | 入れる先 |
+| --- | --- |
+| `./install.sh` | Claude Code と Codex の両方 |
+| `./install.sh --claude` | Claude Code だけ。`~/.codex` には何も置きません |
+| `./install.sh --codex` | Codex だけ。`~/.claude` には何も置きません |
+
+`--claude` のときは、AGENTS.md の中身を `~/.claude/japanese-unslop-lint.md` として置き、`~/.claude/CLAUDE.md` に `@~/.claude/japanese-unslop-lint.md` を追記します。
+
 - install.sh は自分の置き場所を調べ、そこを参照するように設定します。`~/.config/japanese-unslop-lint` はリポジトリ内へのシンボリックリンクになるので、辞書を直すとすぐ反映されます
 - リポジトリを移動したときと、スキルや AGENTS.md を直したときは、install.sh を実行し直します
 - `~/.claude/settings.json` に `"language": "japanese"` とフックを、`~/.codex/hooks.json` にフックを追記します。元のファイルは `.bak.<日時>` として残ります
